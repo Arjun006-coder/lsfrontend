@@ -1,0 +1,86 @@
+import { CheckCircle2, MapPin, Clock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import StarRating from "./StarRating";
+import { cn } from "@/lib/utils";
+
+export interface Provider {
+  id: string;
+  name: string;
+  avatar: string;
+  category: string;
+  rating: number;
+  reviews: number;
+  price: string;
+  distance: string;
+  available: boolean;
+  verified: boolean;
+  responseTime: string;
+  initials: string;
+  color: string;
+}
+
+interface ProviderCardProps {
+  provider: Provider;
+  compact?: boolean;
+  className?: string;
+}
+
+export default function ProviderCard({ provider, compact = false, className }: ProviderCardProps) {
+  const navigate = useNavigate();
+  return (
+    <div
+      className={cn("provider-card", className)}
+      onClick={() => navigate("/provider")}
+    >
+      <div className="relative flex-shrink-0">
+        <div
+          className={cn(
+            "w-14 h-14 rounded-2xl flex items-center justify-center text-lg font-bold text-primary-foreground",
+            provider.color
+          )}
+        >
+          {provider.initials}
+        </div>
+        {provider.available && (
+          <span className="badge-online absolute -bottom-0.5 -right-0.5" />
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          <span className="font-semibold text-sm text-foreground truncate">{provider.name}</span>
+          {provider.verified && (
+            <CheckCircle2 size={14} className="text-accent flex-shrink-0" />
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground mb-1.5">{provider.category}</p>
+        <StarRating rating={provider.rating} count={provider.reviews} />
+
+        {!compact && (
+          <div className="flex items-center gap-3 mt-2">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin size={11} />
+              {provider.distance}
+            </span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock size={11} />
+              {provider.responseTime}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+        <span className="text-sm font-bold text-foreground">{provider.price}</span>
+        <span className={cn(
+          "text-[10px] font-medium px-2 py-0.5 rounded-full",
+          provider.available
+            ? "bg-accent-light text-accent"
+            : "bg-muted text-muted-foreground"
+        )}>
+          {provider.available ? "Available" : "Busy"}
+        </span>
+      </div>
+    </div>
+  );
+}
