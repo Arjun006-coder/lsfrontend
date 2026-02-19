@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Clock, CreditCard, Wallet, DollarSign, CheckCircle2, ChevronDown } from "lucide-react";
+import { ArrowLeft, Clock, CreditCard, Wallet, DollarSign, CheckCircle2, Sparkles, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import BottomNav from "@/components/BottomNav";
 import { mockProviders } from "@/data/mockProviders";
@@ -40,28 +40,35 @@ export default function BookingPage() {
 
   if (booked) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 text-center animate-fade-in">
-        <div className="w-24 h-24 rounded-full flex items-center justify-center mb-6" style={{ background: "var(--gradient-success)" }}>
-          <CheckCircle2 size={48} className="text-primary-foreground" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 text-center animate-scale-in">
+        <div className="fixed inset-0 pointer-events-none mesh-bg opacity-60" />
+        <div
+          className="w-28 h-28 rounded-full flex items-center justify-center mb-6 animate-bounce-in relative"
+          style={{
+            background: "var(--gradient-success)",
+            boxShadow: "0 12px 48px hsl(158 68% 42% / 0.45)",
+          }}
+        >
+          <CheckCircle2 size={52} className="text-primary-foreground" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 to-transparent" />
         </div>
-        <h2 className="text-2xl font-bold text-foreground mb-2">Booking Confirmed!</h2>
-        <p className="text-muted-foreground text-sm mb-1">{provider.name} is confirmed for</p>
-        <p className="text-primary font-semibold text-base mb-6">{selectedDate} at {selectedSlot}</p>
-        <div className="card-base w-full p-4 mb-6 text-left">
-          <div className="flex justify-between text-sm mb-2">
-            <span className="text-muted-foreground">Booking ID</span>
-            <span className="font-semibold text-foreground">#LS-20394</span>
-          </div>
-          <div className="flex justify-between text-sm mb-2">
-            <span className="text-muted-foreground">Service</span>
-            <span className="font-semibold text-foreground">Emergency Pipe Repair</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Total Paid</span>
-            <span className="font-bold text-accent">${total.toFixed(2)}</span>
-          </div>
+        <h2 className="text-3xl font-black text-foreground mb-2 tracking-tight">Booking Confirmed!</h2>
+        <p className="text-muted-foreground text-sm mb-1 font-medium">{provider.name} is confirmed for</p>
+        <p className="text-primary font-bold text-base mb-8">{selectedDate} at {selectedSlot}</p>
+        <div className="glass-card w-full p-5 mb-6 text-left space-y-3">
+          {[
+            { label: "Booking ID", value: "#LS-20394" },
+            { label: "Service", value: "Emergency Pipe Repair" },
+            { label: "Total Paid", value: `$${total.toFixed(2)}`, accent: true },
+          ].map(({ label, value, accent }) => (
+            <div key={label} className="flex justify-between text-sm">
+              <span className="text-muted-foreground font-medium">{label}</span>
+              <span className={cn("font-bold", accent ? "text-accent" : "text-foreground")}>{value}</span>
+            </div>
+          ))}
         </div>
-        <button onClick={() => navigate("/")} className="btn-primary w-full text-base py-4">
+        <button onClick={() => navigate("/")} className="btn-primary w-full text-base py-4 flex items-center justify-center gap-2">
+          <Sparkles size={18} />
           Back to Home
         </button>
       </div>
@@ -70,30 +77,45 @@ export default function BookingPage() {
 
   return (
     <div className="min-h-screen bg-background pb-safe">
+      <div className="fixed inset-0 pointer-events-none z-0 mesh-bg opacity-50" />
+
       {/* Header */}
-      <div className="gradient-hero-bg px-5 pt-12 pb-6">
-        <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-xl bg-primary-foreground/20 flex items-center justify-center mb-5">
-          <ArrowLeft size={18} className="text-primary-foreground" />
-        </button>
-        <h1 className="text-primary-foreground text-xl font-bold">Book Appointment</h1>
-        <p className="text-primary-foreground/70 text-sm mt-1">{provider.name} · {provider.category}</p>
+      <div className="gradient-hero-bg px-5 pt-12 pb-8 relative overflow-hidden">
+        <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-primary-foreground/10 blur-3xl animate-float" />
+        <div className="relative z-10">
+          <button
+            onClick={() => navigate(-1)}
+            className="w-10 h-10 rounded-2xl glass flex items-center justify-center mb-5 transition-all hover:scale-105 active:scale-95"
+          >
+            <ArrowLeft size={18} className="text-primary-foreground" />
+          </button>
+          <h1 className="text-primary-foreground text-2xl font-black tracking-tight">Book Appointment</h1>
+          <p className="text-primary-foreground/75 text-sm mt-1 font-medium">{provider.name} · {provider.category}</p>
+        </div>
       </div>
 
-      <div className="px-4 -mt-3 space-y-4 animate-slide-up">
+      <div className="px-4 -mt-4 space-y-4 relative z-10 animate-slide-up">
         {/* Date selection */}
-        <div className="card-base p-4">
-          <h3 className="text-sm font-semibold text-foreground mb-3">Select Date</h3>
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
-            {dates.map((d) => (
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+            <Calendar size={16} className="text-primary" />
+            Select Date
+          </h3>
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
+            {dates.map((d, i) => (
               <button
                 key={d}
                 onClick={() => setSelectedDate(d)}
                 className={cn(
-                  "flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium border transition-all",
+                  "flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all hover:scale-105 active:scale-95",
                   selectedDate === d
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground"
+                    ? "border-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground"
                 )}
+                style={selectedDate === d ? {
+                  background: "hsl(var(--primary))",
+                  boxShadow: "0 4px 16px hsl(var(--primary) / 0.35)",
+                } : {}}
               >
                 {d}
               </button>
@@ -102,25 +124,29 @@ export default function BookingPage() {
         </div>
 
         {/* Time slots */}
-        <div className="card-base p-4">
-          <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
             <Clock size={16} className="text-primary" />
             Available Slots
           </h3>
           <div className="grid grid-cols-3 gap-2">
-            {timeSlots.map(({ time, available }) => (
+            {timeSlots.map(({ time, available }, i) => (
               <button
                 key={time}
                 disabled={!available}
                 onClick={() => setSelectedSlot(time)}
                 className={cn(
-                  "py-2.5 rounded-xl text-sm font-medium border transition-all",
+                  "py-3 rounded-xl text-xs font-bold border transition-all duration-200",
                   !available
-                    ? "border-border bg-muted text-muted-foreground line-through opacity-50 cursor-not-allowed"
+                    ? "border-border bg-muted text-muted-foreground line-through opacity-40 cursor-not-allowed"
                     : selectedSlot === time
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:border-primary/40"
+                    ? "text-primary-foreground border-transparent scale-105"
+                    : "border-border bg-card text-foreground hover:border-primary/40 hover:scale-[1.02]"
                 )}
+                style={selectedSlot === time && available ? {
+                  background: "hsl(var(--primary))",
+                  boxShadow: "0 4px 16px hsl(var(--primary) / 0.35)",
+                } : {}}
               >
                 {time}
               </button>
@@ -129,60 +155,91 @@ export default function BookingPage() {
         </div>
 
         {/* Notes */}
-        <div className="card-base p-4">
-          <h3 className="text-sm font-semibold text-foreground mb-3">Notes for Provider</h3>
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3">Notes for Provider</h3>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Describe the issue or any special instructions..."
             rows={3}
-            className="w-full text-sm text-foreground placeholder:text-muted-foreground bg-muted rounded-xl px-4 py-3 outline-none resize-none border border-transparent focus:border-primary/40 transition-colors"
+            className="w-full text-sm text-foreground placeholder:text-muted-foreground rounded-xl px-4 py-3 outline-none resize-none border transition-all"
+            style={{
+              background: "hsl(var(--muted) / 0.5)",
+              borderColor: "hsl(var(--border))",
+            }}
+            onFocus={(e) => (e.target.style.borderColor = "hsl(var(--primary))")}
+            onBlur={(e) => (e.target.style.borderColor = "hsl(var(--border))")}
           />
         </div>
 
         {/* Payment */}
-        <div className="card-base p-4">
-          <h3 className="text-sm font-semibold text-foreground mb-3">Payment Method</h3>
+        <div className="glass-card p-4">
+          <h3 className="text-sm font-bold text-foreground mb-3">Payment Method</h3>
           <div className="space-y-2">
             {paymentMethods.map(({ id, label, icon: Icon, detail }) => (
               <button
                 key={id}
                 onClick={() => setSelectedPayment(id)}
                 className={cn(
-                  "w-full flex items-center gap-3 p-3 rounded-xl border transition-all",
+                  "w-full flex items-center gap-3 p-3.5 rounded-2xl border transition-all duration-200",
                   selectedPayment === id
-                    ? "border-primary bg-primary-light"
-                    : "border-border bg-background"
+                    ? "border-primary/60"
+                    : "border-border hover:border-primary/25"
                 )}
+                style={selectedPayment === id ? {
+                  background: "hsl(var(--primary-light))",
+                } : {
+                  background: "hsl(var(--card))",
+                }}
               >
-                <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center", selectedPayment === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  style={selectedPayment === id ? {
+                    background: "hsl(var(--primary))",
+                    color: "hsl(var(--primary-foreground))",
+                    boxShadow: "0 4px 12px hsl(var(--primary) / 0.35)",
+                  } : {
+                    background: "hsl(var(--muted))",
+                    color: "hsl(var(--muted-foreground))",
+                  }}
+                >
                   <Icon size={18} />
                 </div>
                 <div className="flex-1 text-left">
-                  <p className={cn("text-sm font-medium", selectedPayment === id ? "text-primary" : "text-foreground")}>{label}</p>
+                  <p className={cn("text-sm font-bold", selectedPayment === id ? "text-primary" : "text-foreground")}>{label}</p>
                   <p className="text-xs text-muted-foreground">{detail}</p>
                 </div>
-                <div className={cn("w-4 h-4 rounded-full border-2 transition-all", selectedPayment === id ? "border-primary bg-primary" : "border-border")} />
+                <div
+                  className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all", selectedPayment === id ? "border-primary" : "border-border")}
+                >
+                  {selectedPayment === id && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                </div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Price summary */}
-        <div className="card-base p-4 gradient-card-bg">
-          <h3 className="text-sm font-semibold text-foreground mb-3">Price Summary</h3>
-          <div className="space-y-2">
+        <div
+          className="glass-card p-4"
+          style={{ background: "var(--gradient-card)" }}
+        >
+          <h3 className="text-sm font-bold text-foreground mb-3">Price Summary</h3>
+          <div className="space-y-2.5">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Service fee (1 hr)</span>
-              <span className="text-foreground font-medium">${serviceFee.toFixed(2)}</span>
+              <span className="text-foreground font-semibold">${serviceFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Platform fee</span>
-              <span className="text-foreground font-medium">${platformFee.toFixed(2)}</span>
+              <span className="text-foreground font-semibold">${platformFee.toFixed(2)}</span>
             </div>
-            <div className="border-t border-border/60 pt-2 flex justify-between">
-              <span className="text-sm font-bold text-foreground">Total</span>
-              <span className="text-base font-bold text-primary">${total.toFixed(2)}</span>
+            <div
+              className="pt-2.5 mt-1 flex justify-between"
+              style={{ borderTop: "1.5px dashed hsl(var(--border))" }}
+            >
+              <span className="text-sm font-black text-foreground">Total</span>
+              <span className="text-lg font-black text-primary">${total.toFixed(2)}</span>
             </div>
           </div>
         </div>
@@ -196,10 +253,11 @@ export default function BookingPage() {
           onClick={() => selectedSlot && setBooked(true)}
           disabled={!selectedSlot}
           className={cn(
-            "btn-primary w-full text-base py-4",
+            "btn-primary w-full text-base py-4 flex items-center justify-center gap-2 transition-all",
             !selectedSlot && "opacity-40 cursor-not-allowed"
           )}
         >
+          <Sparkles size={18} />
           {selectedSlot ? `Confirm Booking · $${total.toFixed(2)}` : "Select a Time Slot"}
         </button>
       </div>

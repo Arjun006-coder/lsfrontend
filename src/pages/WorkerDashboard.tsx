@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell, ToggleLeft, ToggleRight, TrendingUp, Calendar, DollarSign, CheckCircle2, Clock, Star, ChevronRight } from "lucide-react";
+import { Bell, ToggleLeft, ToggleRight, TrendingUp, Calendar, DollarSign, CheckCircle2, Clock, Star, ChevronRight, Sparkles } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +15,6 @@ const weeklyEarnings = [120, 240, 80, 310, 180, 290, 0];
 const days = ["M", "T", "W", "T", "F", "S", "S"];
 const maxEarning = Math.max(...weeklyEarnings);
 
-const statusStyle = {
-  upcoming: "bg-primary-light text-primary",
-  completed: "bg-accent-light text-accent",
-  cancelled: "bg-destructive/10 text-destructive",
-};
-
 const notifications = [
   { text: "New booking from Sarah K.", time: "5 min ago", read: false },
   { text: "David M. confirmed for 4:30 PM", time: "20 min ago", read: false },
@@ -33,27 +27,36 @@ export default function WorkerDashboard() {
 
   const totalEarnings = weeklyEarnings.reduce((a, b) => a + b, 0);
   const completedCount = bookings.filter((b) => b.status === "completed").length;
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
     <div className="min-h-screen bg-background pb-safe">
+      <div className="fixed inset-0 pointer-events-none z-0 mesh-bg opacity-50" />
+
       {/* Header */}
-      <div className="gradient-hero-bg px-5 pt-12 pb-6 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute -top-8 -right-8 w-48 h-48 rounded-full bg-primary-foreground" />
-        </div>
+      <div className="gradient-hero-bg px-5 pt-12 pb-10 relative overflow-hidden">
+        <div className="absolute -top-12 -right-12 w-56 h-56 rounded-full bg-primary-foreground/10 blur-3xl animate-float" />
+        <div className="absolute bottom-0 left-0 w-40 h-40 rounded-full bg-accent/15 blur-2xl animate-float" style={{ animationDelay: "2s" }} />
+
         <div className="relative z-10">
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between mb-5 animate-fade-up">
             <div>
-              <p className="text-primary-foreground/70 text-sm">Worker Dashboard</p>
-              <h1 className="text-primary-foreground text-xl font-bold mt-0.5">James Okonkwo</h1>
+              <div className="flex items-center gap-2 mb-0.5">
+                <Sparkles size={13} className="text-accent" />
+                <p className="text-primary-foreground/75 text-sm font-medium">Worker Dashboard</p>
+              </div>
+              <h1 className="text-primary-foreground text-2xl font-black tracking-tight">James Okonkwo</h1>
             </div>
             <div className="relative">
-              <button className="w-10 h-10 rounded-2xl bg-primary-foreground/20 flex items-center justify-center">
+              <button className="w-11 h-11 rounded-2xl glass flex items-center justify-center transition-all hover:scale-105 active:scale-95">
                 <Bell size={20} className="text-primary-foreground" />
               </button>
-              {notifications.filter(n => !n.read).length > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-destructive text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                  {notifications.filter(n => !n.read).length}
+              {unreadCount > 0 && (
+                <span
+                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full text-primary-foreground text-[10px] font-black flex items-center justify-center animate-bounce-in"
+                  style={{ background: "hsl(var(--destructive))" }}
+                >
+                  {unreadCount}
                 </span>
               )}
             </div>
@@ -62,80 +65,144 @@ export default function WorkerDashboard() {
           {/* Availability Toggle */}
           <button
             onClick={() => setAvailable(!available)}
-            className={cn(
-              "flex items-center gap-3 w-full p-3 rounded-2xl border transition-all",
-              available ? "bg-accent/20 border-accent/40" : "bg-primary-foreground/10 border-primary-foreground/20"
-            )}
+            className="flex items-center gap-3 w-full p-3.5 rounded-2xl border transition-all duration-300 animate-fade-up glass-inset"
+            style={available ? {
+              background: "hsl(158 68% 42% / 0.2)",
+              borderColor: "hsl(158 68% 42% / 0.5)",
+            } : {
+              background: "hsl(0 0% 100% / 0.1)",
+              borderColor: "hsl(0 0% 100% / 0.2)",
+            }}
           >
             {available ? (
-              <ToggleRight size={28} className="text-accent" />
+              <ToggleRight size={28} className="text-accent flex-shrink-0" />
             ) : (
-              <ToggleLeft size={28} className="text-primary-foreground/50" />
+              <ToggleLeft size={28} className="text-primary-foreground/50 flex-shrink-0" />
             )}
-            <div className="text-left">
-              <p className="text-primary-foreground text-sm font-semibold">
+            <div className="text-left flex-1">
+              <p className="text-primary-foreground text-sm font-bold">
                 {available ? "Available for Bookings" : "Unavailable"}
               </p>
-              <p className="text-primary-foreground/70 text-xs">
+              <p className="text-primary-foreground/70 text-xs font-medium">
                 {available ? "Clients can book you now" : "Toggle to go online"}
               </p>
             </div>
+            <div
+              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+              style={{ background: available ? "hsl(var(--accent))" : "hsl(var(--muted-foreground))" }}
+            />
           </button>
         </div>
       </div>
 
-      <div className="px-4 -mt-3 space-y-4 animate-slide-up">
+      <div className="px-4 -mt-4 space-y-4 relative z-10 animate-slide-up">
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {[
-            { label: "This Week", value: `$${totalEarnings}`, icon: DollarSign, color: "text-primary" },
-            { label: "Completed", value: String(completedCount), icon: CheckCircle2, color: "text-accent" },
-            { label: "Rating", value: "4.9", icon: Star, color: "text-yellow-500" },
-          ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="card-base p-3 text-center">
-              <Icon size={18} className={cn("mx-auto mb-1", color)} />
-              <p className="text-lg font-bold text-foreground">{value}</p>
-              <p className="text-[11px] text-muted-foreground">{label}</p>
+            { label: "This Week", value: `$${totalEarnings}`, icon: DollarSign, color: "text-primary", bg: "hsl(var(--primary-light))" },
+            { label: "Completed", value: String(completedCount), icon: CheckCircle2, color: "text-accent", bg: "hsl(var(--accent-light))" },
+            { label: "Rating", value: "4.9★", icon: Star, color: "text-yellow-500", bg: "hsl(38 92% 95%)" },
+          ].map(({ label, value, icon: Icon, color, bg }, i) => (
+            <div
+              key={label}
+              className="glass-card p-3 text-center animate-scale-in"
+              style={{ animationDelay: `${i * 0.08}s` }}
+            >
+              <div
+                className="w-8 h-8 rounded-xl mx-auto mb-2 flex items-center justify-center"
+                style={{ background: bg }}
+              >
+                <Icon size={15} className={color} />
+              </div>
+              <p className="text-base font-black text-foreground">{value}</p>
+              <p className="text-[10px] text-muted-foreground font-medium mt-0.5">{label}</p>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-muted rounded-2xl p-1">
+        <div
+          className="flex gap-1 p-1 rounded-2xl"
+          style={{
+            background: "hsl(0 0% 100% / 0.6)",
+            backdropFilter: "blur(12px)",
+            border: "1px solid hsl(var(--border))",
+          }}
+        >
           {(["bookings", "earnings", "notifications"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "flex-1 py-2 text-xs font-medium rounded-xl capitalize transition-all",
-                activeTab === tab ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                "flex-1 py-2.5 text-[11px] font-bold rounded-xl capitalize transition-all duration-250 relative",
+                activeTab !== tab && "text-muted-foreground hover:text-foreground"
               )}
+              style={activeTab === tab ? {
+                background: "hsl(var(--primary))",
+                color: "hsl(var(--primary-foreground))",
+                boxShadow: "0 4px 16px hsl(var(--primary) / 0.35)",
+              } : {}}
             >
               {tab}
+              {tab === "notifications" && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-primary-foreground text-[9px] font-black flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
         {activeTab === "bookings" && (
-          <div className="space-y-3 animate-fade-in">
-            {bookings.map((b) => (
-              <div key={b.id} className="card-base p-4 flex items-center gap-3">
-                <div className={cn("w-2 h-10 rounded-full", b.status === "upcoming" ? "bg-primary" : b.status === "completed" ? "bg-accent" : "bg-destructive")} />
-                <div className="flex-1">
+          <div className="space-y-2.5 animate-fade-in">
+            {bookings.map((b, i) => (
+              <div
+                key={b.id}
+                className="glass-card p-4 flex items-center gap-3 animate-fade-up"
+                style={{ animationDelay: `${i * 0.07}s` }}
+              >
+                <div
+                  className="w-2 h-12 rounded-full flex-shrink-0"
+                  style={{
+                    background: b.status === "upcoming"
+                      ? "hsl(var(--primary))"
+                      : b.status === "completed"
+                      ? "hsl(var(--accent))"
+                      : "hsl(var(--destructive))",
+                    boxShadow: b.status === "upcoming"
+                      ? "0 0 8px hsl(var(--primary) / 0.5)"
+                      : b.status === "completed"
+                      ? "0 0 8px hsl(var(--accent) / 0.5)"
+                      : "0 0 8px hsl(var(--destructive) / 0.5)",
+                  }}
+                />
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <p className="text-sm font-semibold text-foreground">{b.client}</p>
-                    <span className={cn("text-[10px] font-medium px-2 py-0.5 rounded-full capitalize", statusStyle[b.status as keyof typeof statusStyle])}>
+                    <p className="text-sm font-bold text-foreground truncate">{b.client}</p>
+                    <span
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full capitalize flex-shrink-0"
+                      style={b.status === "upcoming" ? {
+                        background: "hsl(var(--primary-light))",
+                        color: "hsl(var(--primary))",
+                      } : b.status === "completed" ? {
+                        background: "hsl(var(--accent-light))",
+                        color: "hsl(var(--accent))",
+                      } : {
+                        background: "hsl(var(--destructive) / 0.1)",
+                        color: "hsl(var(--destructive))",
+                      }}
+                    >
                       {b.status}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{b.service}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{b.service}</p>
                   <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
                     <Clock size={10} /> {b.time}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold text-foreground">{b.amount}</p>
-                  <ChevronRight size={16} className="text-muted-foreground ml-auto mt-1" />
+                <div className="text-right flex-shrink-0">
+                  <p className="text-sm font-black text-foreground">{b.amount}</p>
+                  <ChevronRight size={15} className="text-muted-foreground ml-auto mt-1" />
                 </div>
               </div>
             ))}
@@ -144,59 +211,87 @@ export default function WorkerDashboard() {
 
         {activeTab === "earnings" && (
           <div className="space-y-4 animate-fade-in">
-            {/* Weekly chart */}
-            <div className="card-base p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-semibold text-foreground">Weekly Earnings</h3>
-                <div className="flex items-center gap-1 text-accent text-sm font-semibold">
-                  <TrendingUp size={14} />
+            <div className="glass-card p-5">
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-sm font-bold text-foreground">Weekly Earnings</h3>
+                <div
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold"
+                  style={{ background: "hsl(var(--accent-light))", color: "hsl(var(--accent))" }}
+                >
+                  <TrendingUp size={12} />
                   +24%
                 </div>
               </div>
-              <div className="flex items-end gap-2 h-28">
+              <div className="flex items-end gap-1.5 h-32">
                 {weeklyEarnings.map((val, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                     <div
-                      className="w-full rounded-t-lg earnings-bar min-h-1"
+                      className="w-full rounded-t-xl earnings-bar relative overflow-hidden transition-all duration-500"
                       style={{
                         height: `${maxEarning > 0 ? (val / maxEarning) * 100 : 0}%`,
-                        opacity: val === 0 ? 0.15 : 1,
+                        minHeight: val > 0 ? "4px" : "0",
+                        opacity: val === 0 ? 0.12 : 1,
+                        animationDelay: `${i * 0.1}s`,
+                        boxShadow: val > 0 ? "0 4px 12px hsl(224 76% 52% / 0.3)" : "none",
                       }}
-                    />
-                    <span className="text-[11px] text-muted-foreground">{days[i]}</span>
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent" />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground font-semibold">{days[i]}</span>
                   </div>
                 ))}
               </div>
-              <div className="flex justify-between mt-3 pt-3 border-t border-border">
+              <div
+                className="flex justify-between mt-4 pt-4"
+                style={{ borderTop: "1.5px dashed hsl(var(--border))" }}
+              >
                 <div>
-                  <p className="text-xs text-muted-foreground">This week</p>
-                  <p className="text-lg font-bold text-foreground">${totalEarnings}</p>
+                  <p className="text-xs text-muted-foreground font-medium">This week</p>
+                  <p className="text-xl font-black text-foreground">${totalEarnings}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Last week</p>
-                  <p className="text-lg font-bold text-muted-foreground">$890</p>
+                  <p className="text-xs text-muted-foreground font-medium">Last week</p>
+                  <p className="text-xl font-black text-muted-foreground">$890</p>
                 </div>
               </div>
             </div>
 
-            {/* Monthly */}
-            <div className="card-base p-4 gradient-card-bg">
-              <p className="text-xs text-muted-foreground mb-1">Monthly Total</p>
-              <p className="text-3xl font-bold text-foreground">$3,420</p>
-              <p className="text-xs text-accent font-medium mt-1 flex items-center gap-1">
-                <TrendingUp size={12} /> +18% vs last month
+            <div
+              className="glass-card p-5"
+              style={{ background: "var(--gradient-card)" }}
+            >
+              <p className="text-xs text-muted-foreground font-medium mb-1">Monthly Total</p>
+              <p className="text-4xl font-black text-foreground tracking-tight">$3,420</p>
+              <p className="text-xs text-accent font-bold mt-2 flex items-center gap-1.5">
+                <TrendingUp size={13} /> +18% vs last month
               </p>
             </div>
           </div>
         )}
 
         {activeTab === "notifications" && (
-          <div className="space-y-3 animate-fade-in">
+          <div className="space-y-2.5 animate-fade-in">
             {notifications.map((n, i) => (
-              <div key={i} className={cn("card-base p-4 flex items-start gap-3", !n.read && "border-primary/30 bg-primary-light")}>
-                <div className={cn("w-2 h-2 rounded-full mt-1.5 flex-shrink-0", n.read ? "bg-muted-foreground" : "bg-primary")} />
+              <div
+                key={i}
+                className="glass-card p-4 flex items-start gap-3 animate-fade-up"
+                style={{
+                  animationDelay: `${i * 0.07}s`,
+                  borderColor: !n.read ? "hsl(var(--primary) / 0.35)" : undefined,
+                  background: !n.read ? "hsl(var(--primary-light))" : undefined,
+                }}
+              >
+                <div
+                  className="w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0"
+                  style={{
+                    background: n.read ? "hsl(var(--muted-foreground))" : "hsl(var(--primary))",
+                    boxShadow: !n.read ? "0 0 8px hsl(var(--primary) / 0.5)" : "none",
+                  }}
+                />
                 <div className="flex-1">
-                  <p className={cn("text-sm", n.read ? "text-muted-foreground" : "text-foreground font-medium")}>{n.text}</p>
+                  <p className={cn("text-sm font-medium leading-snug", n.read ? "text-muted-foreground" : "text-foreground font-bold")}>
+                    {n.text}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-0.5">{n.time}</p>
                 </div>
               </div>
