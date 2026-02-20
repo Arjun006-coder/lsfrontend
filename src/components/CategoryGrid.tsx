@@ -1,75 +1,60 @@
-import { Wrench, Zap, BookOpen, Car, Sparkles, ChefHat, Hammer, Leaf } from "lucide-react";
+import { Wrench, Zap, BookOpen, Car, Sparkles, ChefHat, Hammer, Leaf, Code, Smartphone, Database, Cpu, Share2, Globe, Music, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const categories = [
+  { id: "ml-engineer", label: "ML Engineer", icon: Cpu, gradient: "from-rose-500 to-pink-600", glow: "hsl(340 82% 52% / 0.3)" },
+  { id: "web-dev", label: "Web Dev", icon: Code, gradient: "from-cyan-500 to-blue-600", glow: "hsl(190 70% 45% / 0.3)" },
+  { id: "app-dev", label: "App Dev", icon: Smartphone, gradient: "from-indigo-500 to-purple-600", glow: "hsl(245 80% 60% / 0.3)" },
+  { id: "full-stack", label: "Full Stack", icon: Database, gradient: "from-emerald-500 to-teal-600", glow: "hsl(150 80% 40% / 0.3)" },
+  { id: "social-media", label: "Social Media", icon: Share2, gradient: "from-orange-500 to-red-600", glow: "hsl(20 80% 50% / 0.3)" },
+  { id: "graphic-design", label: "Designer", icon: Palette, gradient: "from-fuchsia-500 to-pink-600", glow: "hsl(300 80% 60% / 0.3)" },
   { id: "plumber", label: "Plumber", icon: Wrench, gradient: "from-blue-500 to-blue-600", glow: "hsl(217 91% 60% / 0.3)" },
   { id: "electrician", label: "Electrician", icon: Zap, gradient: "from-amber-400 to-orange-500", glow: "hsl(38 92% 55% / 0.3)" },
   { id: "tutor", label: "Tutor", icon: BookOpen, gradient: "from-violet-500 to-purple-600", glow: "hsl(270 80% 60% / 0.3)" },
-  { id: "mechanic", label: "Mechanic", icon: Car, gradient: "from-orange-500 to-red-500", glow: "hsl(25 90% 55% / 0.3)" },
-  { id: "cleaning", label: "Cleaning", icon: Sparkles, gradient: "from-emerald-400 to-teal-500", glow: "hsl(160 68% 45% / 0.3)" },
-  { id: "cooking", label: "Cooking", icon: ChefHat, gradient: "from-rose-400 to-pink-500", glow: "hsl(345 80% 60% / 0.3)" },
-  { id: "carpentry", label: "Carpentry", icon: Hammer, gradient: "from-amber-600 to-yellow-700", glow: "hsl(30 80% 45% / 0.3)" },
-  { id: "gardening", label: "Gardening", icon: Leaf, gradient: "from-green-500 to-emerald-600", glow: "hsl(140 60% 45% / 0.3)" },
+  { id: "mechanic", label: "Mechanic", icon: Hammer, gradient: "from-slate-600 to-slate-800", glow: "hsl(210 20% 50% / 0.3)" },
+  { id: "cleaning", label: "Cleaning", icon: Sparkles, gradient: "from-teal-400 to-emerald-500", glow: "hsl(160 81% 43% / 0.3)" },
+  { id: "chef", label: "Chef", icon: ChefHat, gradient: "from-orange-500 to-red-600", glow: "hsl(15 91% 54% / 0.3)" },
 ];
 
 interface CategoryGridProps {
   onSelect?: (id: string) => void;
-  selected?: string;
-  compact?: boolean;
+  className?: string;
 }
 
-export default function CategoryGrid({ onSelect, selected, compact = false }: CategoryGridProps) {
+export default function CategoryGrid({ onSelect, className }: CategoryGridProps) {
   return (
-    <div className="grid grid-cols-4 gap-2.5">
-      {(compact ? categories.slice(0, 8) : categories).map(({ id, label, icon: Icon, gradient, glow }, i) => {
-        const isSelected = selected === id;
-        return (
-          <button
-            key={id}
-            onClick={() => onSelect?.(id)}
-            className={cn(
-              "flex flex-col items-center gap-2 p-3 rounded-2xl transition-all duration-300 group animate-fade-up",
-              isSelected
-                ? "border-primary shadow-card-hover scale-[1.03]"
-                : "border-border hover:border-primary/30 hover:scale-[1.02]"
-            )}
-            style={{
-              animationDelay: `${i * 0.04}s`,
-              background: isSelected
-                ? "hsl(var(--primary-light))"
-                : "hsl(0 0% 100% / 0.65)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-              border: isSelected
-                ? "1.5px solid hsl(var(--primary) / 0.6)"
-                : "1px solid hsl(var(--border))",
-              boxShadow: isSelected
-                ? `0 4px 20px ${glow}, 0 2px 8px hsl(0 0% 0% / 0.06)`
-                : "0 2px 8px hsl(0 0% 0% / 0.04)",
-            }}
-          >
-            <div
-              className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br text-white transition-transform duration-300 group-hover:scale-110 group-active:scale-95",
-                gradient
-              )}
-              style={{
-                boxShadow: `0 4px 12px ${glow}`,
-              }}
-            >
-              <Icon size={18} strokeWidth={2} />
+    <div className={cn("grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4", className)}>
+      {categories.map((category, i) => (
+        <button
+          key={category.id}
+          onClick={() => onSelect?.(category.id)}
+          className="group relative h-32 rounded-3xl overflow-hidden transition-all duration-500 hover:scale-105 active:scale-95 text-left"
+          style={{ animationDelay: `${i * 0.05}s` }}
+        >
+          {/* Background Gradient */}
+          <div className={cn("absolute inset-0 bg-gradient-to-br transition-opacity duration-500 group-hover:opacity-90", category.gradient)} />
+
+          {/* Glass Overlay */}
+          <div className="absolute inset-0 bg-white/5 backdrop-blur-[2px] border border-white/10" />
+
+          {/* Glow Effect */}
+          <div
+            className="absolute -inset-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-2xl rounded-full"
+            style={{ backgroundColor: category.glow }}
+          />
+
+          <div className="relative z-10 p-5 h-full flex flex-col justify-between">
+            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-md border border-white/20 group-hover:scale-110 transition-transform duration-500">
+              <category.icon size={20} className="text-white" />
             </div>
-            <span className={cn(
-              "text-[10px] font-semibold leading-tight text-center transition-colors duration-200",
-              isSelected ? "text-primary" : "text-foreground"
-            )}>
-              {label}
-            </span>
-          </button>
-        );
-      })}
+
+            <div className="space-y-0.5">
+              <p className="text-white font-black text-sm tracking-tight">{category.label}</p>
+              <div className="h-0.5 w-0 group-hover:w-8 bg-white/60 transition-all duration-500 rounded-full" />
+            </div>
+          </div>
+        </button>
+      ))}
     </div>
   );
 }
-
-export { categories };

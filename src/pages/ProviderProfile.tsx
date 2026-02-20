@@ -1,32 +1,56 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, MapPin, Clock, Star, MessageCircle, Share2, ChevronRight, Shield, Sparkles } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import BottomNav from "@/components/BottomNav";
 import StarRating from "@/components/StarRating";
-import { mockProviders } from "@/data/mockProviders";
 import { cn } from "@/lib/utils";
-
-const services = [
-  { name: "Emergency Pipe Repair", price: "$80–$150", time: "1–2 hrs" },
-  { name: "Faucet Installation", price: "$45–$90", time: "1 hr" },
-  { name: "Water Heater Service", price: "$120–$200", time: "2–3 hrs" },
-  { name: "Drain Cleaning", price: "$60–$100", time: "1 hr" },
-  { name: "Toilet Repair", price: "$50–$80", time: "30–60 min" },
-];
-
-const reviews = [
-  { name: "Emily R.", rating: 5, text: "James was punctual and professional. Fixed our burst pipe in under an hour!", date: "2 days ago" },
-  { name: "Carlos M.", rating: 5, text: "Excellent work, very clean and explained everything clearly.", date: "1 week ago" },
-  { name: "Aisha K.", rating: 4, text: "Good service, slightly late but communicated well.", date: "2 weeks ago" },
-];
+import { supabase } from "@/lib/supabase";
 
 const calendarDays = ["M", "T", "W", "T", "F", "S", "S"];
 const availability = [true, true, false, true, true, true, false];
 
 export default function ProviderProfile() {
   const navigate = useNavigate();
-  const provider = mockProviders[0];
-  const [activeTab, setActiveTab] = useState<"services" | "reviews" | "about">("services");
+  const { id } = useParams();
+  const [provider, setProvider] = useState<any>(null);
+  const [services, setServices] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"services" | "reviews" | "about" | "ai">("services");
+
+  useEffect(() => {
+    async function fetchProviderData() {
+      if (!id) return;
+
+      const [pRes, sRes, rRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', id).single(),
+        supabase.from('services').select('*').eq('provider_id', id),
+        supabase.from('reviews').select('*').eq('provider_id', id)
+      ]);
+
+      if (pRes.data) setProvider(pRes.data);
+      if (sRes.data) setServices(sRes.data);
+      if (rRes.data) setReviews(rRes.data);
+      setLoading(false);
+    }
+
+    fetchProviderData();
+  }, [id]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (!provider) return <div className="min-h-screen flex items-center justify-center">Provider not found</div>;
+
+  // Map Supabase fields to UI expectations
+  const p = {
+    ...provider,
+    name: provider.full_name || provider.name,
+    verified: provider.is_verified ?? provider.verified,
+    reviews: provider.review_count ?? provider.reviews,
+    price: provider.hourly_rate ?? provider.price,
+    responseTime: provider.response_time ?? provider.responseTime,
+    distance: provider.distance || "Unavailable", // Might need PostGIS logic later
+    available: true // Default to true if not specified
+  };
 
   return (
     <div className="min-h-screen bg-background pb-safe">
@@ -55,29 +79,29 @@ export default function ProviderProfile() {
           <div className="flex gap-4 items-center animate-fade-up" style={{ animationDelay: "0.08s" }}>
             <div className="relative">
               <div
-                className={cn("w-22 h-22 w-[88px] h-[88px] rounded-3xl flex items-center justify-center text-2xl font-black text-primary-foreground relative overflow-hidden", provider.color)}
+                className={cn("w-22 h-22 w-[88px] h-[88px] rounded-3xl flex items-center justify-center text-2xl font-black text-primary-foreground relative overflow-hidden", p.color)}
                 style={{ boxShadow: "0 8px 32px hsl(0 0% 0% / 0.25), 0 0 0 3px hsl(0 0% 100% / 0.25)" }}
               >
-                {provider.initials}
+                {p.initials}
                 <div className="absolute inset-0 bg-gradient-to-br from-white/25 to-transparent" />
               </div>
-              <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-accent rounded-full border-2 border-card animate-pulse-dot" />
+              {p.available && <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-accent rounded-full border-2 border-card animate-pulse-dot" />}
             </div>
 
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-primary-foreground text-xl font-black tracking-tight">{provider.name}</h1>
-                <CheckCircle2 size={18} className="text-accent" />
+                <h1 className="text-primary-foreground text-xl font-black tracking-tight">{p.name}</h1>
+                {p.verified && <CheckCircle2 size={18} className="text-accent" />}
               </div>
-              <p className="text-primary-foreground/80 text-sm mb-2 font-medium">{provider.category}</p>
+              <p className="text-primary-foreground/80 text-sm mb-2 font-medium">{p.category || "Service Provider"}</p>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5 glass rounded-full px-2.5 py-1">
                   <Star size={12} className="text-yellow-300 fill-current" />
-                  <span className="text-primary-foreground text-xs font-bold">{provider.rating}</span>
-                  <span className="text-primary-foreground/70 text-[10px]">({provider.reviews})</span>
+                  <span className="text-primary-foreground text-xs font-bold">{p.rating || 0}</span>
+                  <span className="text-primary-foreground/70 text-[10px]">({p.reviews || 0})</span>
                 </div>
                 <span className="text-primary-foreground/80 text-xs flex items-center gap-1">
-                  <MapPin size={11} /> {provider.distance}
+                  <MapPin size={11} /> {p.distance}
                 </span>
               </div>
             </div>
@@ -86,9 +110,9 @@ export default function ProviderProfile() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2.5 mt-5 animate-fade-up" style={{ animationDelay: "0.12s" }}>
             {[
-              { label: "Jobs Done", value: String(provider.completedJobs) },
-              { label: "Response", value: provider.responseTime },
-              { label: "Rate", value: provider.price },
+              { label: "Jobs Done", value: String(p.completed_jobs || 0) },
+              { label: "Response", value: p.responseTime || "N/A" },
+              { label: "Rate", value: `₹${p.price?.replace(/[^0-9.]/g, '') || "500"}` },
             ].map(({ label, value }) => (
               <div key={label} className="glass rounded-2xl p-3 text-center glass-inset">
                 <p className="text-primary-foreground text-base font-black">{value}</p>
@@ -159,7 +183,7 @@ export default function ProviderProfile() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-black text-primary">{s.price}</p>
+                  <p className="text-sm font-black text-pink-500">₹{s.price?.replace(/[^0-9.]/g, '') || "0"}</p>
                   <ChevronRight size={16} className="text-muted-foreground ml-auto mt-1" />
                 </div>
               </div>
@@ -243,11 +267,11 @@ export default function ProviderProfile() {
       {/* Book Button */}
       <div className="fixed bottom-20 left-4 right-4 z-40 animate-slide-up">
         <button
-          onClick={() => navigate("/booking")}
-          className="btn-primary w-full text-base py-4 flex items-center justify-center gap-2"
+          onClick={() => navigate(`/booking/${id}`)}
+          className="btn-primary w-full text-base py-4 flex items-center justify-center gap-2 shadow-glow animate-glow-pulse"
         >
           <Sparkles size={18} />
-          Book Now · {provider.price}
+          Book Now · ₹{p.price?.replace(/[^0-9.]/g, '') || "500"}
         </button>
       </div>
 

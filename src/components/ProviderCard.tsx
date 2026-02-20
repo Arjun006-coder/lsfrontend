@@ -25,12 +25,23 @@ interface ProviderCardProps {
   className?: string;
 }
 
-export default function ProviderCard({ provider, compact = false, className }: ProviderCardProps) {
+export default function ProviderCard({ provider: p, compact = false, className }: ProviderCardProps) {
   const navigate = useNavigate();
+
+  // Map Supabase fields to UI expectations
+  const provider = {
+    ...p,
+    name: (p as any).full_name || p.name,
+    verified: (p as any).is_verified ?? p.verified,
+    reviews: (p as any).review_count ?? p.reviews,
+    price: (p as any).hourly_rate ?? p.price,
+    responseTime: (p as any).response_time ?? p.responseTime,
+  };
+
   return (
     <div
       className={cn("provider-card group", className)}
-      onClick={() => navigate("/provider")}
+      onClick={() => navigate(`/provider/${provider.id}`)}
     >
       {/* Avatar */}
       <div className="relative flex-shrink-0">
@@ -74,15 +85,15 @@ export default function ProviderCard({ provider, compact = false, className }: P
         )}
       </div>
 
-      <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-        <span className="text-sm font-black text-foreground">{provider.price}</span>
+      <div className="flex flex-col items-end gap-1.5 flex-shrink-0 bg-white/5 p-2 rounded-xl backdrop-blur-md">
+        <span className="text-sm font-black text-foreground">₹{provider.price.replace(/[^0-9.]/g, '')}</span>
         <span className={cn(
           "text-[10px] font-bold px-2.5 py-1 rounded-full",
           provider.available
-            ? "bg-accent-light text-accent"
+            ? "bg-emerald-500/20 text-emerald-500"
             : "bg-muted text-muted-foreground"
         )}>
-          {provider.available ? "Available" : "Busy"}
+          {provider.available ? "Ready now" : "Engaged"}
         </span>
       </div>
     </div>

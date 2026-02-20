@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Clock, CreditCard, Wallet, DollarSign, CheckCircle2, Sparkles, Calendar } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import BottomNav from "@/components/BottomNav";
-import { mockProviders } from "@/data/mockProviders";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const timeSlots = [
   { time: "8:00 AM", available: true },
@@ -27,16 +29,89 @@ const paymentMethods = [
 
 export default function BookingPage() {
   const navigate = useNavigate();
-  const provider = mockProviders[0];
+  const { id } = useParams();
+  const { user } = useAuth();
+
+  const [provider, setProvider] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
   const [selectedDate, setSelectedDate] = useState("Today");
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [selectedPayment, setSelectedPayment] = useState("card");
   const [booked, setBooked] = useState(false);
   const [notes, setNotes] = useState("");
 
-  const serviceFee = 45;
-  const platformFee = 4.50;
+  const [bookingId, setBookingId] = useState("");
+
+  useEffect(() => {
+    async function fetchProvider() {
+      if (!id) return;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (data) setProvider(data);
+      setLoading(false);
+    }
+    fetchProvider();
+  }, [id]);
+
+  const serviceFee = provider ? parseFloat((provider.hourly_rate || "500").replace(/[^0-9.]/g, '')) : 500;
+  const platformFee = 49;
   const total = serviceFee + platformFee;
+
+  const handleConfirmBooking = async () => {
+    if (!user) {
+      toast.error("Please login to book a service");
+      navigate("/auth");
+      return;
+    }
+    if (!selectedSlot) return;
+
+    setSubmitting(true);
+    try {
+      // Create a proper date object
+      const now = new Date();
+      const bookingDate = selectedDate === "Today" ? now : new Date(selectedDate + `, ${now.getFullYear()}`);
+
+      const { data: bookingData, error: bookingError } = await supabase
+        .from('bookings')
+        .insert({
+          customer_id: user.id,
+          provider_id: id,
+          status: 'pending',
+          total_price: `₹${total}`,
+          scheduled_at: bookingDate.toISOString(),
+          notes
+        })
+        .select()
+        .single();
+
+      if (bookingError) throw bookingError;
+
+      // 2. Create Notification for Provider
+      await supabase.from('notifications').insert({
+        user_id: id,
+        title: "New Booking Request",
+        content: `${user.user_metadata?.full_name || 'A customer'} wants to book your service for ${selectedDate} at ${selectedSlot}.`,
+        type: 'booking_request'
+      });
+
+      setBookingId(bookingData.id.slice(0, 8).toUpperCase());
+      setBooked(true);
+      toast.success("Booking confirmed!");
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (!provider) return <div className="min-h-screen flex items-center justify-center">Provider not found</div>;
 
   if (booked) {
     return (
@@ -53,13 +128,13 @@ export default function BookingPage() {
           <div className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 to-transparent" />
         </div>
         <h2 className="text-3xl font-black text-foreground mb-2 tracking-tight">Booking Confirmed!</h2>
-        <p className="text-muted-foreground text-sm mb-1 font-medium">{provider.name} is confirmed for</p>
+        <p className="text-muted-foreground text-sm mb-1 font-medium">{provider.full_name || provider.name} is confirmed for</p>
         <p className="text-primary font-bold text-base mb-8">{selectedDate} at {selectedSlot}</p>
         <div className="glass-card w-full p-5 mb-6 text-left space-y-3">
           {[
-            { label: "Booking ID", value: "#LS-20394" },
-            { label: "Service", value: "Emergency Pipe Repair" },
-            { label: "Total Paid", value: `$${total.toFixed(2)}`, accent: true },
+            { label: "Booking ID", value: `#LS-${bookingId}` },
+            { label: "Service", value: provider.category || "Service" },
+            { label: "Total Paid", value: `₹${total}`, accent: true },
           ].map(({ label, value, accent }) => (
             <div key={label} className="flex justify-between text-sm">
               <span className="text-muted-foreground font-medium">{label}</span>
@@ -90,7 +165,7 @@ export default function BookingPage() {
             <ArrowLeft size={18} className="text-primary-foreground" />
           </button>
           <h1 className="text-primary-foreground text-2xl font-black tracking-tight">Book Appointment</h1>
-          <p className="text-primary-foreground/75 text-sm mt-1 font-medium">{provider.name} · {provider.category}</p>
+          <p className="text-primary-foreground/75 text-sm mt-1 font-medium">{provider.full_name || provider.name} · {provider.category || "Provider"}</p>
         </div>
       </div>
 
@@ -140,8 +215,8 @@ export default function BookingPage() {
                   !available
                     ? "border-border bg-muted text-muted-foreground line-through opacity-40 cursor-not-allowed"
                     : selectedSlot === time
-                    ? "text-primary-foreground border-transparent scale-105"
-                    : "border-border bg-card text-foreground hover:border-primary/40 hover:scale-[1.02]"
+                      ? "text-primary-foreground border-transparent scale-105"
+                      : "border-border bg-card text-foreground hover:border-primary/40 hover:scale-[1.02]"
                 )}
                 style={selectedSlot === time && available ? {
                   background: "hsl(var(--primary))",
@@ -228,18 +303,18 @@ export default function BookingPage() {
           <div className="space-y-2.5">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Service fee (1 hr)</span>
-              <span className="text-foreground font-semibold">${serviceFee.toFixed(2)}</span>
+              <span className="text-foreground font-semibold">₹{serviceFee}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Platform fee</span>
-              <span className="text-foreground font-semibold">${platformFee.toFixed(2)}</span>
+              <span className="text-foreground font-semibold">₹{platformFee}</span>
             </div>
             <div
               className="pt-2.5 mt-1 flex justify-between"
               style={{ borderTop: "1.5px dashed hsl(var(--border))" }}
             >
               <span className="text-sm font-black text-foreground">Total</span>
-              <span className="text-lg font-black text-primary">${total.toFixed(2)}</span>
+              <span className="text-lg font-black text-pink-500">₹{total}</span>
             </div>
           </div>
         </div>
@@ -250,15 +325,15 @@ export default function BookingPage() {
       {/* Confirm button */}
       <div className="fixed bottom-20 left-4 right-4 z-40">
         <button
-          onClick={() => selectedSlot && setBooked(true)}
-          disabled={!selectedSlot}
+          onClick={handleConfirmBooking}
+          disabled={!selectedSlot || submitting}
           className={cn(
             "btn-primary w-full text-base py-4 flex items-center justify-center gap-2 transition-all",
-            !selectedSlot && "opacity-40 cursor-not-allowed"
+            (!selectedSlot || submitting) && "opacity-40 cursor-not-allowed"
           )}
         >
           <Sparkles size={18} />
-          {selectedSlot ? `Confirm Booking · $${total.toFixed(2)}` : "Select a Time Slot"}
+          {submitting ? "Processing..." : selectedSlot ? `Confirm Booking · ₹${total}` : "Select a Time Slot"}
         </button>
       </div>
 
